@@ -67,6 +67,9 @@ bun dev
 # Run the tests
 bun test
 
+# Compile the app to a standalone executable at .output/deploy
+bun run build:exe
+
 # Format code with oxfmt
 bun fmt
 
@@ -88,6 +91,7 @@ The dev server also needs access to `/var/run/docker.sock`.
 ## Tech Stack
 
 - TanStack Router + Start, built with Vite and Nitro (Bun preset)
+- Bun ahead-of-time compilation, so the release image is Alpine plus a single executable
 - TanStack Charts
 - Tailwind CSS and shadcn/ui components
 - Zod for validating Docker API responses

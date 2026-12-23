@@ -1,22 +1,20 @@
-FROM oven/bun:1-alpine AS base
+# AOT compilation can't cross-compile, so build on Alpine to get a musl executable for the release image
+FROM oven/bun:1-alpine AS build
 WORKDIR /usr/src/app
 
 # copy manifests first so the install layer is cached until dependencies change
-FROM base AS build
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 
 ENV NODE_ENV=production
-RUN bun --bun vite build
+RUN bun run build:exe
 
-# the Nitro bun preset bundles its own dependencies into .output,
-# so the release image needs no node_modules
-FROM base AS release
+# the executable embeds the Bun runtime, server code and public assets, so it only needs the C++ runtime
+FROM alpine:3.24 AS release
+RUN apk add --no-cache libstdc++
 ENV NODE_ENV=production PORT=3000
-COPY --from=build /usr/src/app/.output .output
+COPY --from=build /usr/src/app/.output/deploy /usr/local/bin/deploy
 
-# run the app
-USER bun
 EXPOSE 3000/tcp
-ENTRYPOINT [ "bun", "run", ".output/server/index.mjs" ]
+ENTRYPOINT [ "deploy" ]
